@@ -17,8 +17,8 @@
             <div style="margin: 20px 0; background: #f8fafc; padding: 16px; border-radius: 8px;">
                 <label for="scanDirsInput" style="font-weight: 500;">扫描目录（用逗号分隔多个路径）:</label>
                 <div style="display: flex; gap: 10px; margin-top: 8px;">
-                    <input type="text" id="scanDirsInput" style="flex:1; padding: 8px 12px; border: 1px solid #d1d9e6; border-radius: 6px;" 
-                        placeholder="/home/user/models,/home/user/.ollama/models/blobs">
+                                        <input type="text" id="scanDirsInput" style="flex:1; padding: 8px 12px; border: 1px solid #d1d9e6; border-radius: 6px;" 
+                        value="{{ scan_dirs }}" placeholder="/home/user/models,/home/user/.ollama/models/blobs">
                     <button class="btn btn-create" onclick="updateScanDirs()">更新目录</button>
                     <button class="btn btn-update" onclick="reloadModels()">重新扫描</button>
                 </div>

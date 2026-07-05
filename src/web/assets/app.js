@@ -155,7 +155,9 @@ window.updateAlias = async function(sourcePath, oldAlias) {
 
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('scanDirsInput');
+    if (input.value.trim()) {
+        document.getElementById('scanDirsStatus').textContent = '当前目录: ' + input.value;
+    }
     refreshList();
-    // 可选：显示默认目录提示
-    document.getElementById('scanDirsStatus').textContent = '当前目录: 请点击“更新目录”设置路径';
 });
