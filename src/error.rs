@@ -23,8 +23,6 @@ pub enum AppError {
     InvalidAlias(String),
     #[error("Config error: {0}")]
     Config(String),
-    #[error("Other: {0}")]
-    Other(String),
 }
 
 // 实现从gguf错误转换

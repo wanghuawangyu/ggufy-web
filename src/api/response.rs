@@ -16,6 +16,7 @@ impl<T> ApiResponse<T> {
         }
     }
 
+    #[allow(dead_code)]
     pub fn error(msg: String) -> Self {
         ApiResponse {
             success: false,

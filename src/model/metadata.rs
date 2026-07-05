@@ -1,8 +1,7 @@
 use std::path::{Path, PathBuf};
-use gguf::GGUFHeader; // 使用 GGUFHeader 来读取文件头
+use gguf::GGUFFile;
 use serde::Serialize;
-use std::io::Read;
-use std::fs::File;
+use std::fs;
 
 use crate::error::{AppError, Result};
 
@@ -16,30 +15,62 @@ pub struct ModelMeta {
 
 impl ModelMeta {
     pub fn from_path(path: &Path) -> Result<Self> {
-        // 打开文件
-        let mut file = File::open(path)
-            .map_err(|e| AppError::Io(e))?;
+        // 读取文件到内存（仅读取前一部分即可，这里简单读取整个小文件头）
+        let buf = fs::read(path)
+            .map_err(AppError::Io)?;
 
-        // 使用 gguf 库解析文件头
-        let header = GGUFHeader::parse(&mut file)
-            .map_err(|e| AppError::Gguf(e.to_string()))?;
+        // 使用 gguf 库解析文件
+        let file = GGUFFile::read(&buf)
+            .map_err(AppError::Gguf)?
+            .ok_or_else(|| AppError::Gguf("Incomplete GGUF file".to_string()))?;
 
-        // 注意：gguf 0.1.2 的 GGUFHeader 只包含文件头信息（magic, version, n_tensors, n_kv），
-        // 不包含 general.architecture 等元数据。
-        // 我们需要手动读取元数据键值对。
-        // 这里为了简化，从文件路径中提取一个合理的名称作为 fallback。
-        let name = path.file_name()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .to_string();
+        // 从元数据中提取架构信息
+        let arch = file.header.metadata.iter()
+            .find(|m| m.key == "general.architecture")
+            .and_then(|m| {
+                if let gguf::GGUFMetadataValue::String(s) = &m.value {
+                    Some(s.clone())
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_else(|| "unknown".to_string());
 
-        // 由于无法直接从 GGUFHeader 获取 arch 和 size，我们将其设为默认值
-        // 一个更完整的实现需要手动解析 KV 对，但这里先保持简单
+        // 优先从 GGUF 元数据提取 general.name，回退到文件名
+        let name = file.header.metadata.iter()
+            .find(|m| m.key == "general.name")
+            .and_then(|m| {
+                if let gguf::GGUFMetadataValue::String(s) = &m.value {
+                    Some(s.clone())
+                } else {
+                    None
+                }
+            })
+            .or_else(|| {
+                path.file_name()
+                    .map(|n| n.to_string_lossy().to_string())
+            })
+            .unwrap_or_else(|| "unknown".to_string());
+
+        // 获取文件大小
+        let file_size = std::fs::metadata(path).ok().map(|m| m.len());
+        let size = file_size.map(|s| {
+            if s < 1024 {
+                format!("{} B", s)
+            } else if s < 1024 * 1024 {
+                format!("{:.1} KiB", s as f64 / 1024.0)
+            } else if s < 1024 * 1024 * 1024 {
+                format!("{:.1} MiB", s as f64 / (1024.0 * 1024.0))
+            } else {
+                format!("{:.2} GiB", s as f64 / (1024.0 * 1024.0 * 1024.0))
+            }
+        });
+
         Ok(ModelMeta {
             path: path.to_path_buf(),
-            arch: "unknown".to_string(),
+            arch,
             name,
-            size: None,
+            size,
         })
     }
 }

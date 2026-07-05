@@ -72,21 +72,11 @@ impl ModelRegistry {
         self.models.len()
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.models.is_empty()
-    }
-
     pub fn list(&self) -> &[ModelMeta] {
         &self.models
     }
 
     pub fn find_by_path(&self, path: &Path) -> Option<&ModelMeta> {
         self.path_index.get(path).and_then(|&idx| self.models.get(idx))
-    }
-
-    pub fn find_by_alias(&self, alias: &str) -> Option<&ModelMeta> {
-        // We can search by name or other fields, but here we rely on alias to path mapping managed externally.
-        // This method is not used in core logic; we keep it for potential extension.
-        None
     }
 }

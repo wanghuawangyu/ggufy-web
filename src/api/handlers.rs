@@ -5,12 +5,9 @@ use axum::{
 use serde::Deserialize;
 use std::path::PathBuf;
 use std::sync::Arc;
-use tokio::sync::Mutex;
 
 use crate::error::{AppError, Result};
 use crate::api::{AppState, ApiResponse};
-use crate::model::ModelMeta;
-use crate::link::manager::LinkManager;
 use crate::config::PersistedConfig;   // 新增导入
 
 #[derive(Debug, Deserialize)]

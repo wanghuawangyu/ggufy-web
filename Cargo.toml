@@ -25,9 +25,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 askama = "0.12"
 path-clean = "1"
 dirs = "5"                     # 用于获取home目录
-
-[package.metadata.askama]
-templates = ["src/templates"]
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [profile.release]
 lto = true

@@ -48,7 +48,13 @@ async function refreshList() {
             return;
         }
 
-        let html = '';
+                let html = `
+            <div class="model-header">
+                <div class="model-info"><span class="header-label">模型名称 / 架构</span></div>
+                <div class="model-path"><span class="header-label">文件路径</span></div>
+                <div class="model-actions"><span class="header-label">操作</span></div>
+            </div>
+        `;
         models.forEach(model => {
             const alias = model.alias || '';
             const inputId = getInputId(model.path);
@@ -58,6 +64,7 @@ async function refreshList() {
                 <div class="model-item">
                     <div class="model-info">
                         <span class="model-name">${model.name}</span>
+                        <span class="model-format">GGUF</span>
                         <span class="model-arch">${model.arch}</span>
                     </div>
                     <div class="model-path">${model.path}</div>
