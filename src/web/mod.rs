@@ -5,7 +5,6 @@ use std::sync::Arc;
 use crate::api::AppState;
 
 const STYLE_CSS: &str = include_str!("assets/style.css");
-const APP_JS: &str = include_str!("assets/app.js");
 
 #[derive(Template)]
 #[template(path = "index.html")]
@@ -13,6 +12,19 @@ struct IndexTemplate {
     style_css: &'static str,
     app_js: &'static str,
     scan_dirs: String,
+}
+
+#[derive(Template)]
+#[template(path = "config.html")]
+struct ConfigTemplate {
+    style_css: &'static str,
+    port: u16,
+    host: String,
+    scan_dirs: String,
+    link_dir: String,
+    log_path: String,
+    log_level: String,
+    ini_path: String,
 }
 
 pub async fn index_handler(
@@ -27,8 +39,33 @@ pub async fn index_handler(
 
     let tmpl = IndexTemplate {
         style_css: STYLE_CSS,
-        app_js: APP_JS,
+        app_js: include_str!("assets/app.js"),
         scan_dirs,
+    };
+    Html(tmpl.render().unwrap())
+}
+
+pub async fn config_handler(
+    State(state): State<Arc<AppState>>,
+) -> impl axum::response::IntoResponse {
+    let cfg = &state.display_config;
+
+    let scan_dirs = cfg.scan_dirs.iter()
+        .map(|p| p.display().to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let log_path = cfg.log_path.clone().unwrap_or_else(|| "（未设置，输出到控制台）".to_string());
+    let ini_path = cfg.ini_path.clone().unwrap_or_else(|| "（未使用）".to_string());
+
+    let tmpl = ConfigTemplate {
+        style_css: STYLE_CSS,
+        port: cfg.port,
+        host: cfg.host.clone(),
+        scan_dirs,
+        link_dir: cfg.link_dir.display().to_string(),
+        log_path,
+        log_level: cfg.log_level.clone(),
+        ini_path,
     };
     Html(tmpl.render().unwrap())
 }

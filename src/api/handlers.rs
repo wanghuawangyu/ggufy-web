@@ -149,7 +149,7 @@ pub async fn reload_models(
 ) -> Result<Json<ApiResponse<usize>>> {
     let scan_dirs = state.scan_dirs.lock().await;
     let mut registry = state.registry.lock().await;
-    registry.reload(&scan_dirs)?;
+    registry.reload(&scan_dirs, Some(&state.link_dir))?;
     let count = registry.len();
     Ok(Json(ApiResponse::success(count)))
 }
