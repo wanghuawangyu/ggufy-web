@@ -1,0 +1,35 @@
+[package]
+name = "ggufy-web"
+version = "0.1.0"
+edition = "2021"
+authors = ["wanghuawangyu"]
+description = "Web UI for managing GGUF model aliases via symlinks"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+gguf = "0.1"
+# gguf-rs = "0.2"
+walkdir = "2"
+symlink = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+thiserror = "1"
+clap = { version = "4", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+askama = "0.12"
+path-clean = "1"
+dirs = "5"                     # 用于获取home目录
+
+[package.metadata.askama]
+templates = ["src/templates"]
+
+[profile.release]
+lto = true
+strip = true
+codegen-units = 1

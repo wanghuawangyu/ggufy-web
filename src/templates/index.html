@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ggufy-web - Model Manager</title>
+    <style>
+        /* 直接输出编译时嵌入的 CSS */
+        {{ style_css|safe }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧠 ggufy-web</h1>
+            <p>Unified model alias manager for GGUF files. Create symlinks to use with llama.cpp / Ollama.</p>
+            <div style="margin: 20px 0; background: #f8fafc; padding: 16px; border-radius: 8px;">
+                <label for="scanDirsInput" style="font-weight: 500;">扫描目录（用逗号分隔多个路径）:</label>
+                <div style="display: flex; gap: 10px; margin-top: 8px;">
+                    <input type="text" id="scanDirsInput" style="flex:1; padding: 8px 12px; border: 1px solid #d1d9e6; border-radius: 6px;" 
+                        placeholder="/home/user/models,/home/user/.ollama/models/blobs">
+                    <button class="btn btn-create" onclick="updateScanDirs()">更新目录</button>
+                    <button class="btn btn-update" onclick="reloadModels()">重新扫描</button>
+                </div>
+                <div id="scanDirsStatus" style="margin-top: 6px; font-size: 0.9rem; color: #4a6cf7;"></div>
+            </div>
+        </div>
+
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <div>Scanning directories...</div>
+        </div>
+
+        <div id="models-list" class="model-list">
+            <!-- Dynamically rendered -->
+        </div>
+    </div>
+
+    <script>
+        /* 直接输出编译时嵌入的 JavaScript */
+        {{ app_js|safe }}
+    </script>
+</body>
+</html>
