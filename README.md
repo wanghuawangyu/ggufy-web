@@ -17,6 +17,8 @@
 
 ---
 
+<img width="1467" height="630" alt="image" src="https://github.com/user-attachments/assets/5cac144a-7d2a-4c57-b0e0-134d943c3640" />
+
 ## 系统架构
 
 ```
