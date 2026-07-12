@@ -1,5 +1,5 @@
 use clap::Parser;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tracing::info;
 use tracing_subscriber::{self, filter::EnvFilter, fmt, layer::SubscriberExt, util::SubscriberInitExt, Layer};
 
@@ -96,21 +96,21 @@ async fn main() -> Result<()> {
     let _ = CONFIG.set(final_config.clone());
 
     // ---- 4. println!() 输出最终配置到终端 ----
-    let cfg = CONFIG.get().unwrap();
+    let cfg = CONFIG.get().ok_or(AppError::Config("CONFIG not initialized before use".into()))?;
     println!("═══════════════════════════════════════════");
     println!("       GGUFy-Web 配置信息");
     println!("═══════════════════════════════════════════");
-    println!("  监听端口  │ {}", cfg.port.unwrap());
-    println!("  监听地址  │ {}", cfg.host.as_deref().unwrap());
-    println!("  扫描目录  │ {:?}", cfg.scan_dirs.as_ref().unwrap());
-    println!("  链接目录  │ {}", cfg.link_dir.as_ref().unwrap().display());
+    println!("  监听端口  │ {}", cfg.port.unwrap_or(8090));
+    println!("  监听地址  │ {}", cfg.host.as_deref().unwrap_or("0.0.0.0"));
+    println!("  扫描目录  │ {:?}", cfg.scan_dirs.as_deref().unwrap_or(&[]));
+    println!("  链接目录  │ {}", cfg.link_dir.as_deref().unwrap_or(Path::new("(未设置)")).display());
     let log_display = cfg.log.as_deref().unwrap_or("");
     if log_display.is_empty() {
         println!("  日志文件  │ （仅控制台输出）");
     } else {
         println!("  日志文件  │ {}", log_display);
     }
-    println!("  日志级别  │ {}", cfg.log_level.as_deref().unwrap());
+    println!("  日志级别  │ {}", cfg.log_level.as_deref().unwrap_or("info"));
     println!("───────────────────────────────────────────");
     if let Some(ref p) = cli.config {
         println!("  --config  │ {}", p);
@@ -128,7 +128,14 @@ async fn main() -> Result<()> {
         "ggufy_web={},tower_http={}", log_level, log_level
     ))
     .unwrap_or_else(|_| {
-        EnvFilter::try_new("ggufy_web=info,tower_http=debug").unwrap()
+        // 硬编码回退，语法始终有效
+        EnvFilter::try_new("ggufy_web=info,tower_http=debug")
+            .unwrap_or_else(|_| {
+                // parse_lossy 丢弃无效指令，永不失败
+                EnvFilter::builder()
+                    .with_regex(false)
+                    .parse_lossy("info")
+            })
     });
 
     if let Some(log_path) = log_path {
@@ -139,7 +146,7 @@ async fn main() -> Result<()> {
             .with_filter(env_filter.clone());
 
         // 文件层：无颜色
-        let writer = RotatingLogWriter::new(log_path, 20 * 1024 * 1024);
+        let writer = RotatingLogWriter::new(log_path, 20 * 1024 * 1024)?;
         let file = fmt::Layer::new()
             .with_writer(writer)
             .with_ansi(false)
@@ -207,8 +214,8 @@ async fn main() -> Result<()> {
             }
         });
     let display_config = ConfigDisplay {
-        port: cfg.port.unwrap(),
-        host: cfg.host.clone().unwrap(),
+        port: cfg.port.unwrap_or(8090),
+        host: cfg.host.clone().unwrap_or_else(|| "0.0.0.0".to_string()),
         scan_dirs: scan_dirs.clone(),
         link_dir: link_dir.clone(),
         log_path: cfg.log.clone().filter(|s| !s.is_empty()),

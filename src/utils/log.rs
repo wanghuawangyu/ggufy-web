@@ -25,22 +25,21 @@ impl RotatingLogWriter {
     ///
     /// * `base_path` - 日志文件路径（如 `/var/log/ggufy-web.log`）
     /// * `max_size`  - 单个日志文件最大字节数（默认 20MB = 20 * 1024 * 1024）
-    pub fn new(base_path: impl Into<PathBuf>, max_size: u64) -> Self {
+    pub fn new(base_path: impl Into<PathBuf>, max_size: u64) -> std::io::Result<Self> {
         let base_path = base_path.into();
         let file = OpenOptions::new()
             .create(true)
             .append(true)
-            .open(&base_path)
-            .expect("Failed to open log file");
+            .open(&base_path)?;
         let written = file.metadata().map(|m| m.len()).unwrap_or(0);
-        Self {
+        Ok(Self {
             inner: Arc::new(Mutex::new(Inner {
                 file,
                 written,
                 max_size,
                 base_path,
             })),
-        }
+        })
     }
 }
 
@@ -61,7 +60,7 @@ pub struct SharedWriter {
 impl Write for SharedWriter {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
         let mut inner = self.inner.lock().map_err(|e| {
-            std::io::Error::new(std::io::ErrorKind::Other, e.to_string())
+            std::io::Error::other(e.to_string())
         })?;
         if inner.written + buf.len() as u64 > inner.max_size {
             inner.rotate()?;
@@ -73,7 +72,7 @@ impl Write for SharedWriter {
 
     fn flush(&mut self) -> std::io::Result<()> {
         let mut inner = self.inner.lock().map_err(|e| {
-            std::io::Error::new(std::io::ErrorKind::Other, e.to_string())
+            std::io::Error::other(e.to_string())
         })?;
         inner.file.flush()
     }
@@ -105,11 +104,11 @@ impl Inner {
         let options: FileOptions<'_, ()> = FileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated);
         zip.start_file(stem.to_string(), options)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+            .map_err(std::io::Error::other)?;
         zip.write_all(&content)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+            .map_err(std::io::Error::other)?;
         zip.finish()
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+            .map_err(std::io::Error::other)?;
 
         // 清空原日志文件
         self.file = OpenOptions::new()

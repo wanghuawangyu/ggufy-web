@@ -3,6 +3,7 @@ use axum::{extract::State, response::Html};
 use std::sync::Arc;
 
 use crate::api::AppState;
+use crate::error::AppError;
 
 const STYLE_CSS: &str = include_str!("assets/style.css");
 
@@ -29,7 +30,7 @@ struct ConfigTemplate {
 
 pub async fn index_handler(
     State(state): State<Arc<AppState>>,
-) -> impl axum::response::IntoResponse {
+) -> std::result::Result<Html<String>, AppError> {
     let dirs = state.scan_dirs.lock().await;
     let scan_dirs = dirs.iter()
         .map(|p| p.display().to_string())
@@ -42,12 +43,13 @@ pub async fn index_handler(
         app_js: include_str!("assets/app.js"),
         scan_dirs,
     };
-    Html(tmpl.render().unwrap())
+    let rendered = tmpl.render().map_err(|e| AppError::Config(e.to_string()))?;
+    Ok(Html(rendered))
 }
 
 pub async fn config_handler(
     State(state): State<Arc<AppState>>,
-) -> impl axum::response::IntoResponse {
+) -> std::result::Result<Html<String>, AppError> {
     let cfg = &state.display_config;
 
     let scan_dirs = cfg.scan_dirs.iter()
@@ -67,5 +69,6 @@ pub async fn config_handler(
         log_level: cfg.log_level.clone(),
         ini_path,
     };
-    Html(tmpl.render().unwrap())
+    let rendered = tmpl.render().map_err(|e| AppError::Config(e.to_string()))?;
+    Ok(Html(rendered))
 }
